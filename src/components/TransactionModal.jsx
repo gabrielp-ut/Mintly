@@ -12,7 +12,8 @@ const weekDays = [
 ]
 
 export default function TransactionModal({ open, onClose, transaction = null }) {
-  const { state, t, language, addTransaction, addRecurring, updateTransaction, deleteTransaction } = useFinance()
+  const { state, t, language, addTransaction, addRecurring, updateTransaction, deleteTransaction, addException, removeException } = useFinance()
+  const isOccurrence = transaction?.source === 'recurring'
   const categoryListId = useId()
   const [form, setForm] = useState(newForm)
   const categories = useMemo(() => categoryNames([...state.transactions, ...state.recurring], form.type), [state.transactions, state.recurring, form.type])
@@ -39,7 +40,16 @@ export default function TransactionModal({ open, onClose, transaction = null }) 
   async function remove() {
     if (busy) return
     setBusy(true)
-    const result = await deleteTransaction(transaction)
+    const result = isOccurrence ? await addException({ recurring_id: transaction.recurring_id, date: transaction.date, action: 'skip' }) : await deleteTransaction(transaction)
+    setBusy(false)
+    if (result.error) setError(result.error.message)
+    else onClose()
+  }
+  async function restore() {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    const result = await removeException(transaction.recurring_id, transaction.date)
     setBusy(false)
     if (result.error) setError(result.error.message)
     else onClose()
@@ -49,7 +59,7 @@ export default function TransactionModal({ open, onClose, transaction = null }) 
 
   async function submit(e) {
     e.preventDefault()
-    if (!form.amount || !Number.isFinite(Number(form.amount)) || Number(form.amount) <= 0 || !form.concept.trim()) return
+    if (form.amount === '' || !Number.isFinite(Number(form.amount)) || Number(form.amount) < 0 || (!transaction && Number(form.amount) === 0) || !form.concept.trim()) return
     if (busy) return
     if (form.recurring && (!form.start || (form.end && form.end < form.start) || (form.frequency === 'weekly' && !form.days.length))) {
       setError(language === 'es' ? 'Revisa las fechas y selecciona al menos un día.' : 'Check dates and select at least one weekday.')
@@ -60,7 +70,10 @@ export default function TransactionModal({ open, onClose, transaction = null }) 
     setError('')
     const base = { type: form.type, amount: Number(form.amount), category: normalizeCategory(form.category) || text('Otros','Other'), concept: form.concept.trim() }
     let result
-    if (transaction) result = await updateTransaction(transaction.id, { ...base, date: form.date })
+    if (isOccurrence) {
+      // Store only this occurrence. monthData replaces its virtual counterpart by recurring_id/date.
+      result = await addTransaction({ ...base, date: transaction.date, recurring_id: transaction.recurring_id })
+    } else if (transaction) result = await updateTransaction(transaction.id, { ...base, date: form.date })
     else if (form.recurring) {
       result = await addRecurring({ ...base, frequency: form.frequency, days_of_week: form.frequency === 'weekly' ? form.days : [], start_date: form.start, end_date: form.end || null })
     } else result = await addTransaction({ ...base, date: form.date })
@@ -69,8 +82,9 @@ export default function TransactionModal({ open, onClose, transaction = null }) 
     else onClose()
   }
 
-  return <Modal open={open} onClose={()=>{if(!busy)onClose()}} title={transaction ? text('Editar transacción','Edit transaction') : t.form.title}>
+  return <Modal open={open} onClose={()=>{if(!busy)onClose()}} title={isOccurrence ? text('Editar movimiento programado','Edit scheduled transaction') : transaction ? text('Editar transacción','Edit transaction') : t.form.title}>
     <form className="form-stack" onSubmit={submit}><fieldset className="transaction-fields" disabled={busy}>
+      {isOccurrence && <p className="helper">{text('Los cambios se aplican solo a esta fecha. Las demás repeticiones se mantienen.','Changes apply only to this date. Other occurrences stay the same.')}</p>}
       <div className="segmented" role="group" aria-label={t.form.type}>
         {['income','expense','savings','investment'].map((type) => <button type="button" key={type} className={form.type===type?'active':''} onClick={() => update('type', type)}>{t.form[type]}</button>)}
       </div>
@@ -86,7 +100,8 @@ export default function TransactionModal({ open, onClose, transaction = null }) 
         <div className="two-col"><label>{t.form.start}<input type="date" value={form.start} onChange={(e)=>update('start',e.target.value)} /></label><label>{t.form.end}<input type="date" value={form.end} onChange={(e)=>update('end',e.target.value)} /></label></div>
         <p className="helper">{form.type==='income'?t.form.recurrenceNoteIncome:t.form.recurrenceNoteExpense}</p>
       </div>}
-      {transaction && <div className="form-stack">{confirmDelete ? <><p>{text('¿Eliminar esta transacción? Esta acción no se puede deshacer.','Delete this transaction? This action cannot be undone.')}</p><button type="button" className="button danger" onClick={remove}>{text('Confirmar eliminación','Confirm deletion')}</button><button type="button" className="button ghost" onClick={()=>setConfirmDelete(false)}>{t.form.cancel}</button></> : <button type="button" className="button danger" onClick={()=>setConfirmDelete(true)}>{text('Eliminar transacción','Delete transaction')}</button>}</div>}
+      {transaction && <div className="form-stack">{confirmDelete ? <><p>{isOccurrence ? text('¿Omitir solo esta fecha? Podrás restaurarla desde la lista.','Skip only this date? You can restore it from the list.') : text('¿Eliminar esta transacción? Esta acción no se puede deshacer.','Delete this transaction? This action cannot be undone.')}</p><button type="button" className="button danger" onClick={remove}>{text('Confirmar eliminación','Confirm deletion')}</button><button type="button" className="button ghost" onClick={()=>setConfirmDelete(false)}>{t.form.cancel}</button></> : <button type="button" className="button danger" onClick={()=>setConfirmDelete(true)}>{isOccurrence ? t.expenses.skip : text('Eliminar transacción','Delete transaction')}</button>}</div>}
+      {isOccurrence && (transaction.skipped || transaction.overridden) && <button type="button" className="button ghost" onClick={restore}>{t.expenses.restore}</button>}
       {error && <p role="alert">{error}</p>}<div className="modal-actions"><button type="button" className="button ghost" onClick={onClose}>{t.form.cancel}</button><button className="button primary" disabled={busy}>{t.form.save}</button></div>
     </fieldset></form>
   </Modal>

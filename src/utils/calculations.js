@@ -15,7 +15,7 @@ export function monthData({ transactions = [], recurring = [], exceptions = [], 
   const actualExpense = sum(allExpenses.filter(x => x.date <= todayIso))
   const scheduledExpense = sum(allExpenses.filter(x => x.date > todayIso))
   // One-time allocations reserve money on registration; recurring allocations count when due.
-  const allocations = all.filter(x => !x.scheduled || x.date <= todayIso)
+  const allocations = all.filter(x => (!x.scheduled && !x.recurring_id) || x.date <= todayIso)
   const savings = sum(allocations.filter(x => x.type === 'savings'))
   const investments = sum(allocations.filter(x => x.type === 'investment'))
   const totalExpenses = sum(allExpenses)

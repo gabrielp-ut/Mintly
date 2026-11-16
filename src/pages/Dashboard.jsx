@@ -25,7 +25,7 @@ export default function Dashboard() {
     <section className="stats-grid">
       <article className="stat-card"><div className="stat-icon positive"><Icon name="arrowDown"/></div><div><span>{t.dashboard.income}</span><strong>{money(data.incomeReceived)}</strong></div></article>
       <article className="stat-card"><div className="stat-icon"><Icon name="arrowUp"/></div><div><span>{t.dashboard.expenses}</span><strong>{money(data.totalExpenses)}</strong></div></article>
-      {data.upcomingIncome && <article className="stat-card compact"><div><span>{t.dashboard.nextIncome}</span><strong>{money(data.upcomingIncome.amount)}</strong><small>{prettyDate(data.upcomingIncome.date, language)}</small></div></article>}
+      {data.upcomingIncome && <article className="stat-card compact"><div><span>{t.dashboard.nextIncome}</span><strong>{money(data.upcomingIncome.amount)}</strong><small>{prettyDate(data.upcomingIncome.date, language)}</small><button className="link-button" onClick={()=>{setEditing(data.upcomingIncome);setOpen(true)}}>{language==='es'?'Editar programado':'Edit scheduled'}</button></div></article>}
     </section>
     <div className="dashboard-grid">
       <section className="panel"><div className="section-head"><div><span className="eyebrow">{language==='es'?'Resumen':'Overview'}</span><h2>{t.dashboard.distribution}</h2></div></div><PieChart items={items} currency={state.settings.currency} language={language} deficit={Math.max(0,-data.available)}/></section>
