@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import Modal from './Modal'
+import { categoryNames, normalizeCategory } from '../utils/categories'
 import { isoDate } from '../utils/format'
 import { useFinance } from '../context/FinanceContext'
 
@@ -11,8 +12,10 @@ const weekDays = [
 ]
 
 export default function TransactionModal({ open, onClose, transaction = null }) {
-  const { t, language, addTransaction, addRecurring, updateTransaction, deleteTransaction } = useFinance()
+  const { state, t, language, addTransaction, addRecurring, updateTransaction, deleteTransaction } = useFinance()
+  const categoryListId = useId()
   const [form, setForm] = useState(newForm)
+  const categories = useMemo(() => categoryNames([...state.transactions, ...state.recurring], form.type), [state.transactions, state.recurring, form.type])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -55,7 +58,7 @@ export default function TransactionModal({ open, onClose, transaction = null }) 
     if (!form.recurring && !form.date) return
     setBusy(true)
     setError('')
-    const base = { type: form.type, amount: Number(form.amount), category: form.category.trim() || text('Otros','Other'), concept: form.concept.trim() }
+    const base = { type: form.type, amount: Number(form.amount), category: normalizeCategory(form.category) || text('Otros','Other'), concept: form.concept.trim() }
     let result
     if (transaction) result = await updateTransaction(transaction.id, { ...base, date: form.date })
     else if (form.recurring) {
@@ -73,7 +76,8 @@ export default function TransactionModal({ open, onClose, transaction = null }) 
       </div>
       <label>{t.form.amount}<input type="number" min="0" step="0.01" value={form.amount} onChange={(e)=>update('amount',e.target.value)} placeholder="0.00" required /></label>
       <label>{t.form.concept}<input value={form.concept} onChange={(e)=>update('concept',e.target.value)} placeholder={conceptPlaceholder} required /></label>
-      <label>{t.form.category}<input value={form.category} onChange={(e)=>update('category',e.target.value)} placeholder={categoryPlaceholder} /></label>
+      <label>{t.form.category}<input list={categoryListId} autoComplete="off" value={form.category} onChange={(e)=>update('category',e.target.value)} onBlur={()=>update('category',normalizeCategory(form.category))} placeholder={categoryPlaceholder} /></label>
+      <datalist id={categoryListId}>{categories.map(category=><option key={category} value={category}/>)}</datalist>
       {!form.recurring && <label>{t.form.date}<input type="date" required disabled={Boolean(transaction?.recurring_id)} value={form.date} onChange={(e)=>update('date',e.target.value)} /></label>}
       {!transaction && <label className="switch-row"><span>{t.form.recurring}</span><input type="checkbox" checked={form.recurring} onChange={(e)=>update('recurring',e.target.checked)} /></label>}
       {form.recurring && <div className="recurrence-box">

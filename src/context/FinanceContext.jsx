@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { demoState, emptyState } from '../data/demo'
 import { translations } from '../locales/translations'
+import { normalizeCategory } from '../utils/categories'
 import { isoDate } from '../utils/format'
 import { isSupabaseConfigured, supabase } from '../services/supabaseClient'
 
@@ -10,10 +11,11 @@ function loadLocal(fallback = demoState) {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')
     return saved && ['transactions','recurring','exceptions','goals'].every(k => Array.isArray(saved[k]))
-      ? { ...saved, settings: { ...emptyState.settings, ...saved.settings } } : fallback
+      ? { ...saved, transactions: saved.transactions.map(normalizeRowCategory), recurring: saved.recurring.map(normalizeRowCategory), settings: { ...emptyState.settings, ...saved.settings } } : fallback
   } catch { return fallback }
 }
-const stripUser = ({ user_id, created_at, updated_at, ...rest }) => rest
+const normalizeRowCategory = row => 'category' in row ? { ...row, category: normalizeCategory(row.category) } : row
+const stripUser = ({ user_id, created_at, updated_at, ...rest }) => normalizeRowCategory(rest)
 
 export function FinanceProvider({ children }) {
   const [state, setState] = useState(() => isSupabaseConfigured ? emptyState : loadLocal())
@@ -158,12 +160,12 @@ export function FinanceProvider({ children }) {
     })
   }
   function addTransaction(payload) {
-    const row = { ...payload, id: crypto.randomUUID() }
+    const row = { ...payload, category: normalizeCategory(payload.category) || (language === 'es' ? 'Otros' : 'Other'), id: crypto.randomUUID() }
     return mutate(s => ({ ...s, transactions: [row, ...s.transactions] }), uid => supabase.from('transactions').insert({ ...row, user_id: uid }))
   }
   function updateTransaction(id, payload) {
     const { type, amount, concept, category, date } = payload
-    const changes = { type, amount, concept, category, date }
+    const changes = { type, amount, concept, category: normalizeCategory(category) || (language === 'es' ? 'Otros' : 'Other'), date }
     return mutate(s => ({ ...s, transactions: s.transactions.map(row => row.id === id ? { ...row, ...changes } : row) }),
       uid => supabase.from('transactions').update(changes).eq('id', id).eq('user_id', uid))
   }
@@ -181,7 +183,7 @@ export function FinanceProvider({ children }) {
       })
   }
   function addRecurring(payload) {
-    const row = { ...payload, id: crypto.randomUUID(), active: true }
+    const row = { ...payload, category: normalizeCategory(payload.category) || (language === 'es' ? 'Otros' : 'Other'), id: crypto.randomUUID(), active: true }
     return mutate(s => ({ ...s, recurring: [row, ...s.recurring] }), uid => supabase.from('recurring_transactions').insert({ ...row, user_id: uid }))
   }
   function addException(payload) {

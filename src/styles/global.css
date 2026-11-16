@@ -69,3 +69,11 @@ button:disabled{opacity:.6;cursor:wait}
   .auth-logo{width:min(270px,100%)}
   .auth-growth-art{opacity:.5}
 }
+
+/* Category controls preserve the existing transaction rows. */
+.expense-sort select{max-width:100%;border:1px solid var(--line);border-radius:9px;background:var(--mint-50);color:var(--ink);padding:7px 9px;font-size:12px}
+.expense-category-recap{margin-top:18px}.expense-category-recap summary{cursor:pointer;font-size:15px;font-weight:750;color:var(--ink)}
+.expense-category-recap[open] summary{margin-bottom:12px}.category-totals{margin:12px 0 0}
+.category-total-row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 0;border-bottom:1px solid #edf4f1;font-size:13px}
+.category-total-row:last-child{border-bottom:0}.category-total-row dt{font-weight:650;overflow-wrap:anywhere}.category-total-row dd{margin:0;text-align:right;flex-shrink:0}.category-total-row dd>span{margin-left:8px;color:var(--muted);font-size:11px}.category-total-row small{display:block;max-width:260px;margin-top:5px;color:var(--muted);font-size:11px}
+@media(max-width:520px){.expense-sort{flex-wrap:wrap}.category-total-row{flex-wrap:wrap;gap:6px}.category-total-row dd{margin-left:auto;flex-shrink:1}.category-total-row small{max-width:220px}}
