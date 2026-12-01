@@ -21,7 +21,7 @@ export default function Dashboard() {
   ]
   return <div className="page dashboard-page">
     <header className="page-header"><div><span className="eyebrow">{t.dashboard.monthSummary}</span><h1>{t.dashboard.greeting}</h1></div><button className="button primary desktop-add" onClick={()=>{setEditing(null);setOpen(true)}}><Icon name="plus"/>{t.dashboard.add}</button></header>
-    <section className="hero-balance"><span>{t.dashboard.available}</span><strong>{money(data.available)}</strong><small>{data.available < 0 ? (language==='es'?'⚠ Revisa tus compromisos del mes':'⚠ Review your monthly commitments') : (language==='es'?'Después de gastos comprometidos, ahorro e inversión':'After committed expenses, savings and investments')}</small></section>
+    <section className="hero-balance"><span>{t.dashboard.available}</span><strong>{money(data.available)}</strong><small>{data.available < 0 ? (language==='es'?'⚠ Revisa tus compromisos del mes':'⚠ Review your monthly commitments') : (language==='es'?'Después de gastos comprometidos, ahorro e inversión':'After committed expenses, savings and investments')}</small><small>{language==='es'?'Capital inicial de meses anteriores':'Opening balance from prior months'}: {money(data.carryOver)}</small></section>
     <section className="stats-grid">
       <article className="stat-card"><div className="stat-icon positive"><Icon name="arrowDown"/></div><div><span>{t.dashboard.income}</span><strong>{money(data.incomeReceived)}</strong></div></article>
       <article className="stat-card"><div className="stat-icon"><Icon name="arrowUp"/></div><div><span>{t.dashboard.expenses}</span><strong>{money(data.totalExpenses)}</strong></div></article>

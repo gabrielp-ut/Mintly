@@ -84,7 +84,20 @@ export function FinanceProvider({ children }) {
   async function readCloud(uid, current) {
     setSyncStatus('syncing')
     const tables = ['transactions','recurring_transactions','recurring_exceptions','savings_goals','user_settings']
-    const results = await Promise.all(tables.map(table => supabase.from(table).select('*').eq('user_id', uid)))
+    // Fetch the complete history: the opening balance must include older rows too.
+    const results = await Promise.all(tables.map(async table => {
+      const rows = []
+      const pageSize = 500
+      for (let offset = 0; ; offset += pageSize) {
+        if (!current()) return { error: new Error('La sesión cambió. / Session changed.') }
+        const result = await supabase.from(table).select('*').eq('user_id', uid)
+          .order(table === 'user_settings' ? 'user_id' : 'id', { ascending: true })
+          .range(offset, offset + pageSize - 1)
+        if (result.error) return result
+        rows.push(...(result.data || []))
+        if ((result.data || []).length < pageSize) return { data: rows, error: null }
+      }
+    }))
     const error = results.find(r => r.error)?.error
     if (error) throw error
     if (!current()) return { error: new Error('La sesión cambió. / Session changed.') }

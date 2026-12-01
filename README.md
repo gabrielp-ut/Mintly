@@ -42,7 +42,7 @@ Apply `supabase/schema.sql` in Supabase SQL Editor for both new and existing ins
 The Settings page can import an existing local dataset after login. Import preserves cloud settings, remaps IDs per account, uploads parent recurrences before their children and supports retrying partial imports. Import is not an atomic database transaction.
 
 ## Financial behavior
-- Available Money is a monthly figure, without a carry-over balance.
+- Available Money includes the accumulated net balance of all prior months as opening capital. Current-month income stays separate. Past savings, investments, expenses and recurring exceptions are respected; deficits also carry forward. Editing historical transactions recalculates the opening balance. No synthetic income rows are created.
 - Future income, one-time or recurring, counts only on its date.
 - All expenses in the month reserve money, including future commitments.
 - One-time savings and investments reduce available money when registered. Recurring savings and investments count when due.
