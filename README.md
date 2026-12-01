@@ -49,8 +49,9 @@ The Settings page can import an existing local dataset after login. Import prese
 - Materialized recurring occurrences are counted once.
 - Monthly recurrences on days 29–31 use the last available day in shorter months.
 - Expenses includes a switch to show all recurring transaction types. Each occurrence can be skipped, restored or have its amount changed without editing the series.
-- Goals track progress independently. To reduce available money, record a savings transaction; changing a goal balance does not create one.
-- Allocation percentages are targets, not automatic transfers. Changing currency changes formatting, without converting amounts.
+- Savings and investments accumulate across months. History shows monthly totals separately, with collapsible transaction lists. Savings also shows contributions per month.
+- Goals share the real accumulated savings pool. Users set their desired balance for each goal in Allocate savings; totals cannot exceed savings or individual goal targets. This allocation is not another savings transaction and does not reduce Available Money again. If historical savings are corrected downward, displayed allocations shrink proportionally, never exceeding the real pool; save a reviewed distribution to persist it. Legacy manual goal balances are treated as allocation requests, not extra savings.
+- Configurable savings and investment percentages drive monthly suggestions based only on received income, excluding opening capital and future income. Their sum may be below 100%; the remaining percentage is stored automatically for compatibility. Suggestions do not create transfers. Changing currency changes formatting, without converting amounts.
 
 ## Verification
 Run `npm test` for financial/date regression tests and `npm run build` for the production build. Live authentication, RLS isolation with two accounts, Realtime across devices and responsive layouts still require integration/browser verification.

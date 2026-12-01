@@ -1,5 +1,6 @@
 export default function Icon({ name, size = 20 }) {
   const paths = {
+    history: 'M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v5l3 2',
     home: 'M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
     expenses: 'M4 6h16M7 3v6m10-6v6M5 10h14v10H5zM8 14h3m2 0h3m-8 3h2m3 0h3',
     savings: 'M4 12c0-4 3-7 8-7 4 0 7 2 8 5 1 0 2 1 2 2v4h-3l-1 3h-4l-1-2H9l-1 2H5l-1-4H2v-3zM8 9h.01',

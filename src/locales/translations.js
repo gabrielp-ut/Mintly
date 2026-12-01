@@ -1,6 +1,6 @@
 export const translations = {
   es: {
-    nav: { home: 'Inicio', expenses: 'Gastos', savings: 'Ahorros', settings: 'Configuración' },
+    nav: { home: 'Inicio', expenses: 'Gastos', savings: 'Ahorros', history: 'Historial', settings: 'Configuración' },
     dashboard: {
       greeting: 'Tus finanzas', monthSummary: 'Resumen del mes', available: 'Dinero disponible',
       income: 'Ingresos recibidos', expenses: 'Gastos del mes', distribution: 'Distribución del dinero',
@@ -19,11 +19,11 @@ export const translations = {
       addGoal: 'Crear meta', savedOf: 'guardados de', remaining: 'faltantes', noGoals: 'Crea tu primera meta de ahorro.'
     },
     settings: {
-      title: 'Configuración', language: 'Idioma', currency: 'Moneda', distribution: 'Distribución de ingresos',
-      distributionHelp: 'Define cómo quieres repartir tus ingresos. Debe sumar 100%.', usable: 'Dinero utilizable',
+      title: 'Configuración', language: 'Idioma', currency: 'Moneda', distribution: 'Sugerencias de ahorro e inversión',
+      distributionHelp: 'Elige qué porcentaje de tus ingresos recibidos del mes quieres ahorrar e invertir. Se mostrarán importes sugeridos; no se mueve dinero automáticamente.', usable: 'Dinero utilizable',
       savings: 'Ahorro', investments: 'Inversión', recommendation: 'Referencia educativa',
-      recommendationText: 'Una referencia popular es 50% necesidades, 30% deseos y 20% ahorro/metas. Ajusta estos porcentajes a tu realidad.',
-      save: 'Guardar configuración', invalid: 'Los porcentajes deben sumar exactamente 100%.', saved: 'Configuración guardada.',
+      recommendationText: 'Tus sugerencias se calculan sobre ingresos recibidos del mes, sin incluir capital de meses anteriores ni ingresos futuros. Registra los movimientos de ahorro e inversión para avanzar.',
+      save: 'Guardar configuración', invalid: 'Usa porcentajes enteros entre 0 y 100. Juntos no pueden superar el 100%.', saved: 'Configuración guardada.',
       sync: 'Sincronización', syncText: 'Al conectar Supabase, tus datos pueden sincronizarse entre teléfono y computadora.',
       localMode: 'Modo local activo', cloudMode: 'Supabase configurado', privacy: 'Privacidad',
       privacyText: 'No guardes números de tarjetas, cuentas bancarias, documentos ni contraseñas financieras en esta aplicación.'
@@ -40,7 +40,7 @@ export const translations = {
     common: { close: 'Cerrar', today: 'Hoy', pending: 'Pendiente' }
   },
   en: {
-    nav: { home: 'Home', expenses: 'Expenses', savings: 'Savings', settings: 'Settings' },
+    nav: { home: 'Home', expenses: 'Expenses', savings: 'Savings', history: 'History', settings: 'Settings' },
     dashboard: {
       greeting: 'Your finances', monthSummary: 'Monthly summary', available: 'Available money',
       income: 'Received income', expenses: 'Monthly expenses', distribution: 'Money distribution',
@@ -59,11 +59,11 @@ export const translations = {
       savedOf: 'saved of', remaining: 'remaining', noGoals: 'Create your first savings goal.'
     },
     settings: {
-      title: 'Settings', language: 'Language', currency: 'Currency', distribution: 'Income distribution',
-      distributionHelp: 'Choose how to distribute income. It must total 100%.', usable: 'Usable money', savings: 'Savings',
+      title: 'Settings', language: 'Language', currency: 'Currency', distribution: 'Savings and investment suggestions',
+      distributionHelp: 'Choose the percentage of this month’s received income you want to save and invest. Suggested amounts do not move money automatically.', usable: 'Usable money', savings: 'Savings',
       investments: 'Investments', recommendation: 'Educational reference',
-      recommendationText: 'A common reference is 50% needs, 30% wants, and 20% savings/goals. Adapt it to your circumstances.',
-      save: 'Save settings', invalid: 'Percentages must total exactly 100%.', saved: 'Settings saved.', sync: 'Sync',
+      recommendationText: 'Suggestions use this month’s received income, excluding opening capital and future income. Record savings and investment transactions to make progress.',
+      save: 'Save settings', invalid: 'Use whole percentages from 0 to 100. Combined percentages cannot exceed 100%.', saved: 'Settings saved.', sync: 'Sync',
       syncText: 'Once Supabase is connected, data can sync between phone and desktop.', localMode: 'Local mode active',
       cloudMode: 'Supabase configured', privacy: 'Privacy', privacyText: 'Do not store card numbers, bank accounts, documents, or financial passwords in this app.'
     },

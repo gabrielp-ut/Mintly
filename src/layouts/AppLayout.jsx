@@ -5,7 +5,7 @@ import { useFinance } from '../context/FinanceContext'
 export default function AppLayout() {
   const { t, language, session, signOut, syncStatus, errorMessage } = useFinance()
   const items = [
-    ['/', 'home', t.nav.home], ['/expenses','expenses',t.nav.expenses], ['/savings','savings',t.nav.savings], ['/settings','settings',t.nav.settings]
+    ['/', 'home', t.nav.home], ['/expenses','expenses',t.nav.expenses], ['/savings','savings',t.nav.savings], ['/history','history',t.nav.history], ['/settings','settings',t.nav.settings]
   ]
   return <div className="app-shell">
     <aside className="sidebar">

@@ -26,8 +26,8 @@ function periodData({ transactions = [], recurring = [], exceptions = [], monthD
     totalExpenses, savings, investments, available, upcomingIncome }
 }
 
-// Carry each prior month's net balance forward once, without creating income rows.
-export function monthData({ transactions = [], recurring = [], exceptions = [], monthDate = new Date(), today = new Date() }) {
+// One chronological ledger drives history, available capital and accumulated reserves.
+export function financialTimeline({ transactions = [], recurring = [], exceptions = [], monthDate = new Date(), today = new Date() } = {}) {
   const key = monthKey(monthDate)
   const byMonth = new Map()
   let firstMonth = key
@@ -43,12 +43,24 @@ export function monthData({ transactions = [], recurring = [], exceptions = [], 
   }
   const cursor = parseLocalDate(`${firstMonth}-01`)
   let carryCents = 0
-  while (monthKey(cursor) < key) {
-    const previous = periodData({ transactions: byMonth.get(monthKey(cursor)) || [], recurring, exceptions, monthDate: cursor, today })
-    carryCents += Math.round(previous.available * 100)
+  let savingsCents = 0
+  let investmentCents = 0
+  const months = []
+  while (monthKey(cursor) <= key) {
+    const month = monthKey(cursor)
+    const data = periodData({ transactions: byMonth.get(month) || [], recurring, exceptions, monthDate: cursor, today })
+    savingsCents += Math.round(data.savings * 100)
+    investmentCents += Math.round(data.investments * 100)
+    const movements = [...data.real, ...data.virtual].sort((a,b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)))
+    months.push({ ...data, month, movements, carryOver: carryCents / 100, monthlyNet: data.available,
+      totalSavings: savingsCents / 100, totalInvestments: investmentCents / 100,
+      available: (carryCents + Math.round(data.available * 100)) / 100 })
+    carryCents += Math.round(data.available * 100)
     cursor.setMonth(cursor.getMonth() + 1)
   }
-  const current = periodData({ transactions: byMonth.get(key) || [], recurring, exceptions, monthDate: parseLocalDate(`${key}-01`), today })
-  return { ...current, carryOver: carryCents / 100, monthlyNet: current.available,
-    available: (carryCents + Math.round(current.available * 100)) / 100 }
+  return months
+}
+
+export function monthData(options = {}) {
+  return financialTimeline(options).at(-1)
 }

@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { demoState, emptyState } from '../data/demo'
 import { translations } from '../locales/translations'
+import { monthData } from '../utils/calculations'
+import { recommendationPercentages, validateGoalAllocations } from '../utils/savings'
 import { normalizeCategory } from '../utils/categories'
 import { isoDate } from '../utils/format'
 import { isSupabaseConfigured, supabase } from '../services/supabaseClient'
@@ -102,12 +104,13 @@ export function FinanceProvider({ children }) {
     if (error) throw error
     if (!current()) return { error: new Error('La sesión cambió. / Session changed.') }
     const [tx, rec, exc, goals, settings] = results.map(r => r.data || [])
-    setState({ transactions: tx.map(stripUser), recurring: rec.map(stripUser), exceptions: exc.map(stripUser),
-      goals: goals.map(stripUser), settings: { ...emptyState.settings, ...(settings[0] ? stripUser(settings[0]) : {}) }, lastUpdated: isoDate() })
+    const nextState = { transactions: tx.map(stripUser), recurring: rec.map(stripUser), exceptions: exc.map(stripUser),
+      goals: goals.map(stripUser), settings: { ...emptyState.settings, ...(settings[0] ? stripUser(settings[0]) : {}) }, lastUpdated: isoDate() }
+    setState(nextState)
     setCloudUser(uid)
     setSyncStatus('synced')
     setErrorMessage('')
-    return { error: null }
+    return { error: null, state: nextState }
   }
   function loadFromCloud() {
     if (!identity.current.id) return Promise.resolve({ error: null })
@@ -209,7 +212,7 @@ export function FinanceProvider({ children }) {
       uid => supabase.from('recurring_exceptions').delete().eq('user_id', uid).eq('recurring_id', recurringId).eq('date', date))
   }
   function addGoal(payload) {
-    const row = { ...payload, id: crypto.randomUUID(), target_date: payload.target_date || null }
+    const row = { ...payload, saved_amount: 0, id: crypto.randomUUID(), target_date: payload.target_date || null }
     return mutate(s => ({ ...s, goals: [...s.goals, row] }), uid => supabase.from('savings_goals').insert({ ...row, user_id: uid }))
   }
   function updateGoal(id, changes) {
@@ -218,12 +221,31 @@ export function FinanceProvider({ children }) {
     return mutate(s => ({ ...s, goals: s.goals.map(g => g.id === id ? { ...g, ...clean } : g) }),
       uid => supabase.from('savings_goals').update(clean).eq('id', id).eq('user_id', uid))
   }
+  function allocateGoals(amounts) {
+    if (!isSupabaseConfigured) {
+      try {
+        const goals = validateGoalAllocations(state.goals, monthData(state).totalSavings, amounts)
+        setState(s => ({ ...s, goals }))
+        return Promise.resolve({ error: null })
+      } catch (error) { return Promise.resolve({ error }) }
+    }
+    if (!identity.current.id) return Promise.resolve({ error: new Error('No hay sesión activa. / No active session.') })
+    return enqueue(async (uid, current) => {
+      // Recheck the latest cloud pool and goals before saving the whole distribution in one statement.
+      const loaded = await readCloud(uid, current)
+      if (loaded.error) return loaded
+      const goals = validateGoalAllocations(loaded.state.goals, monthData(loaded.state).totalSavings, amounts)
+      if (!goals.length) return { error: null }
+      if (!current()) throw new Error('La sesión cambió. / Session changed.')
+      const { error } = await supabase.from('savings_goals').upsert(goals.map(goal => ({ ...goal, user_id: uid, target_date: goal.target_date || null })))
+      if (error) throw error
+      return current() ? readCloud(uid, current) : { error: new Error('La sesión cambió. / Session changed.') }
+    })
+  }
   function updateSettings(settings) {
     const next = { ...state.settings, ...settings }
-    const percentages = [next.usable_percentage, next.savings_percentage, next.investment_percentage]
-    if (!percentages.every(x => Number.isInteger(x) && x >= 0 && x <= 100) || percentages.reduce((a,b) => a+b, 0) !== 100) {
-      return Promise.resolve({ error: new Error(t.settings.invalid) })
-    }
+    try { Object.assign(next, recommendationPercentages(next)) }
+    catch (error) { return Promise.resolve({ error }) }
     return mutate(s => ({ ...s, settings: next }), uid => supabase.from('user_settings').upsert({ ...next, user_id: uid, updated_at: new Date().toISOString() }))
   }
   function importLocalToCloud() {
@@ -250,7 +272,7 @@ export function FinanceProvider({ children }) {
   }
   const cloudLoading = Boolean(session && cloudUser !== session.user.id)
   const value = { state, t, language, today, isSupabaseConfigured, syncStatus, errorMessage, session, authLoading, cloudLoading,
-    signUp, signIn, signOut, loadFromCloud, importLocalToCloud, addTransaction, updateTransaction, deleteTransaction, addRecurring, addException, removeException, addGoal, updateGoal, updateSettings }
+    signUp, signIn, signOut, loadFromCloud, importLocalToCloud, addTransaction, updateTransaction, deleteTransaction, addRecurring, addException, removeException, addGoal, updateGoal, allocateGoals, updateSettings }
   return <FinanceContext.Provider value={value}>{children}</FinanceContext.Provider>
 }
 export function useFinance() {
