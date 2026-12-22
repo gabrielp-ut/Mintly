@@ -24,7 +24,7 @@ export function expenseCategoryTotals(rows, today) {
   const groups = new Map()
   for (const row of rows) {
     if (row.type !== 'expense' || row.skipped) continue
-    const category = normalizeCategory(row.category) || 'Otros'
+    const category = normalizeCategory(row.category) || 'Sin categoría'
     const group = groups.get(category) || { category, actualCents: 0, scheduledCents: 0 }
     const key = row.date <= today ? 'actualCents' : 'scheduledCents'
     group[key] += Math.round(Number(row.amount) * 100)

@@ -1,4 +1,4 @@
-import { isoDate, parseLocalDate } from './format.js'
+import { parseLocalDate } from './format.js'
 
 function lastDayOfMonth(year, monthIndex) {
   return new Date(year, monthIndex + 1, 0).getDate()
@@ -22,6 +22,7 @@ export function generateOccurrences(rule, monthDate = new Date()) {
   const end = ruleEnd < monthEnd ? ruleEnd : monthEnd
   if (start > end || rule.active === false) return []
 
+  const dateKey = day => `${day.getFullYear()}-${String(day.getMonth()+1).padStart(2,'0')}-${String(day.getDate()).padStart(2,'0')}`
   const results = []
   for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
     const day = new Date(d)
@@ -31,9 +32,9 @@ export function generateOccurrences(rule, monthDate = new Date()) {
     if (rule.frequency === 'monthly') matches = day.getDate() === Math.min(ruleStart.getDate(), lastDayOfMonth(day.getFullYear(), day.getMonth()))
     if (matches) {
       results.push({
-        id: `virtual-${rule.id}-${isoDate(day)}`,
+        id: `virtual-${rule.id}-${dateKey(day)}`,
         recurring_id: rule.id,
-        date: isoDate(day),
+        date: dateKey(day),
         type: rule.type,
         amount: Number(rule.amount),
         category: rule.category,

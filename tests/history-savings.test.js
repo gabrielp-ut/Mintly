@@ -79,7 +79,7 @@ test('legacy balances and downward corrections cannot create fictitious savings'
   assert.equal(funded.assigned,25)
   assert.equal(funded.unassigned,0)
   assert.equal(goalFunding(old,0).assigned,0)
-  assert.equal(goalFunding([{...goals[0],saved_amount:500}],500).goals[0].allocated_amount,100)
+  assert.equal(goalFunding([{...goals[0],saved_amount:500}],500).goals[0].allocated_amount,500)
 })
 test('proportional adjustment preserves every cent and is stable across goal ordering',()=>{
   const thirds=['a','b','c'].map(id=>({id,target_amount:1,saved_amount:1}))

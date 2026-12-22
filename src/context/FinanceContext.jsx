@@ -4,7 +4,9 @@ import { translations } from '../locales/translations'
 import { monthData } from '../utils/calculations'
 import { recommendationPercentages, validateGoalAllocations } from '../utils/savings'
 import { normalizeCategory } from '../utils/categories'
-import { isoDate } from '../utils/format'
+import { saveAndRefresh, snapshotFilters, requireChanged, ledgerSnapshot, createOnce, transactionSnapshot, sameGoalBalances } from '../utils/persistence'
+import { configurationMissing } from '../services/supabaseClient'
+import { isoDate, monthKey, parseLocalDate } from '../utils/format'
 import { isSupabaseConfigured, supabase } from '../services/supabaseClient'
 
 const FinanceContext = createContext(null)
@@ -17,23 +19,36 @@ function loadLocal(fallback = demoState) {
   } catch { return fallback }
 }
 const normalizeRowCategory = row => 'category' in row ? { ...row, category: normalizeCategory(row.category) } : row
-const stripUser = ({ user_id, created_at, updated_at, ...rest }) => normalizeRowCategory(rest)
+const stripUser = ({ user_id, created_at, updated_at, ...rest }) => rest
 
 export function FinanceProvider({ children }) {
-  const [state, setState] = useState(() => isSupabaseConfigured ? emptyState : loadLocal())
+  const [state, setState] = useState(() => (isSupabaseConfigured || configurationMissing) ? emptyState : loadLocal())
+  const stateRef = useRef(state)
+  stateRef.current = state
   const [session, setSession] = useState(null)
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured)
   const [cloudUser, setCloudUser] = useState(null)
   const [syncStatus, setSyncStatus] = useState(isSupabaseConfigured ? 'connecting' : 'local')
   const [errorMessage, setErrorMessage] = useState('')
   const [today, setToday] = useState(isoDate())
+  const [selectedMonth, setSelectedMonth] = useState(() => monthKey(isoDate()))
+  const lastCurrentMonth = useRef(monthKey(isoDate()))
   const identity = useRef({ id: null, generation: 0 })
   const queue = useRef(Promise.resolve())
   const language = state.settings.language === 'en' ? 'en' : 'es'
   const t = useMemo(() => translations[language], [language])
 
   useEffect(() => {
-    const tick = () => setToday(isoDate())
+    const tick = () => {
+      const now = isoDate()
+      setToday(now)
+      const month = monthKey(now)
+      if (month !== lastCurrentMonth.current) {
+        const previous = lastCurrentMonth.current
+        setSelectedMonth(selected => selected === previous ? month : selected)
+        lastCurrentMonth.current = month
+      }
+    }
     const timer = setInterval(tick, 30000)
     window.addEventListener('focus', tick)
     return () => { clearInterval(timer); window.removeEventListener('focus', tick) }
@@ -50,6 +65,7 @@ export function FinanceProvider({ children }) {
         identity.current = { id, generation: identity.current.generation + 1 }
         queue.current = Promise.resolve()
         setState(emptyState)
+        setSelectedMonth(monthKey(isoDate()))
         setCloudUser(null)
         setErrorMessage('')
       }
@@ -75,7 +91,7 @@ export function FinanceProvider({ children }) {
       if (!current()) return { error: new Error('La sesión cambió. / Session changed.') }
       try { return await task(token.id, current) }
       catch (error) {
-        if (current()) { setSyncStatus('error'); setErrorMessage(error.message) }
+        if (current()) { setSyncStatus('error'); setErrorMessage(error.code==='PGRST202'?'Esta operación requiere una actualización de la base de datos por el administrador. / This operation requires a database update by the administrator.':error.message) }
         return { error }
       }
     })
@@ -129,20 +145,26 @@ export function FinanceProvider({ children }) {
       // DELETE events may contain only the primary key; reload through RLS instead of filtering old.user_id.
       channel.on('postgres_changes', { event: 'DELETE', schema: 'public', table }, refresh)
     }
-    channel.subscribe()
+    channel.subscribe(status => {
+      if (identity.current.id !== uid) return
+      if (status === 'SUBSCRIBED') refresh()
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') { setSyncStatus('error'); setErrorMessage('Sincronización en vivo interrumpida. Reintentaremos al reconectar. / Live sync interrupted. We will retry on reconnect.') }
+    })
     const focus = () => { if (!document.hidden) refresh() }
     window.addEventListener('focus', focus)
+    window.addEventListener('online', focus)
     document.addEventListener('visibilitychange', focus)
     return () => {
       clearTimeout(timer)
       window.removeEventListener('focus', focus)
+      window.removeEventListener('online', focus)
       document.removeEventListener('visibilitychange', focus)
       supabase.removeChannel(channel)
     }
   }, [session?.user?.id])
 
   useEffect(() => {
-    if (isSupabaseConfigured) return
+    if (isSupabaseConfigured || configurationMissing) return
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)) }
     catch { setErrorMessage('No se pudieron guardar los datos locales. / Local storage failed.') }
   }, [state])
@@ -166,41 +188,47 @@ export function FinanceProvider({ children }) {
   }
 
   function mutate(localUpdate, cloudWrite) {
-    if (!isSupabaseConfigured) { setState(localUpdate); return Promise.resolve({ error: null }) }
+    if (configurationMissing) return Promise.resolve({ error: new Error('Configuración incompleta. / Missing configuration.') })
+    if (!isSupabaseConfigured) {
+      try {
+        const next = localUpdate(stateRef.current)
+        localStorage.setItem(STORAGE_KEY,JSON.stringify(next))
+        stateRef.current=next
+        setState(next)
+        return Promise.resolve({ error:null,saved:true })
+      } catch { return Promise.resolve({ error:new Error('No se pudo guardar en este dispositivo. / Could not save on this device.') }) }
+    }
     if (!identity.current.id || cloudUser !== identity.current.id) return Promise.resolve({ error: new Error('Espera la sincronización. / Wait for sync.') })
     return enqueue(async (uid, current) => {
       setSyncStatus('syncing')
-      const { error } = await cloudWrite(uid)
-      if (error) throw error
-      return current() ? readCloud(uid, current) : { error: new Error('La sesión cambió. / Session changed.') }
+      return saveAndRefresh({
+        write: () => cloudWrite(uid), current,
+        apply: () => setState(localUpdate),
+        refresh: () => readCloud(uid, current),
+        onRefreshError: () => { setSyncStatus('error'); setErrorMessage('Guardado confirmado. No se pudo actualizar la vista; vuelve a sincronizar. / Save confirmed. Refresh failed; sync again.') },
+      })
     })
   }
-  function addTransaction(payload) {
-    const row = { ...payload, category: normalizeCategory(payload.category) || (language === 'es' ? 'Otros' : 'Other'), id: crypto.randomUUID() }
-    return mutate(s => ({ ...s, transactions: [row, ...s.transactions] }), uid => supabase.from('transactions').insert({ ...row, user_id: uid }))
+  function addTransaction(payload, requestId) {
+    const row = { ...payload, category: normalizeCategory(payload.category) || (language === 'es' ? 'Otros' : 'Other'), id: requestId || crypto.randomUUID() }
+    return mutate(s => ({ ...s, transactions: [row, ...s.transactions.filter(x=>x.id!==row.id)] }), uid => createOnce(supabase, 'transactions', { ...row,user_id:uid }))
   }
-  function updateTransaction(id, payload) {
+  function updateTransaction(id, payload, original) {
     const { type, amount, concept, category, date } = payload
     const changes = { type, amount, concept, category: normalizeCategory(category) || (language === 'es' ? 'Otros' : 'Other'), date }
     return mutate(s => ({ ...s, transactions: s.transactions.map(row => row.id === id ? { ...row, ...changes } : row) }),
-      uid => supabase.from('transactions').update(changes).eq('id', id).eq('user_id', uid))
+      async uid => requireChanged(await snapshotFilters(supabase.from('transactions').update(changes).eq('id', id).eq('user_id', uid), original).select('id')))
   }
   function deleteTransaction(transaction) {
     const exception = transaction.recurring_id ? { id: crypto.randomUUID(), recurring_id: transaction.recurring_id, date: transaction.date, action: 'skip' } : null
     return mutate(s => ({ ...s, transactions: s.transactions.filter(row => row.id !== transaction.id),
       exceptions: exception ? [...s.exceptions.filter(x => !(x.recurring_id === exception.recurring_id && x.date === exception.date)), exception] : s.exceptions }),
-      async uid => {
-        // Keep the deleted occurrence from reappearing as a virtual recurrence.
-        if (exception) {
-          const result = await supabase.from('recurring_exceptions').upsert({ ...exception, user_id: uid }, { onConflict: 'recurring_id,date' })
-          if (result.error) return result
-        }
-        return supabase.from('transactions').delete().eq('id', transaction.id).eq('user_id', uid)
-      })
+      uid => supabase.rpc('mintly_delete_transaction', { p_id: transaction.id, p_expected: transactionSnapshot(transaction) }))
   }
-  function addRecurring(payload) {
-    const row = { ...payload, category: normalizeCategory(payload.category) || (language === 'es' ? 'Otros' : 'Other'), id: crypto.randomUUID(), active: true }
-    return mutate(s => ({ ...s, recurring: [row, ...s.recurring] }), uid => supabase.from('recurring_transactions').insert({ ...row, user_id: uid }))
+
+  function addRecurring(payload, requestId) {
+    const row = { ...payload, category: normalizeCategory(payload.category) || (language === 'es' ? 'Otros' : 'Other'), id: requestId || crypto.randomUUID(), active: true }
+    return mutate(s => ({ ...s, recurring: [row, ...s.recurring.filter(x=>x.id!==row.id)] }), uid => createOnce(supabase, 'recurring_transactions', { ...row,user_id:uid }))
   }
   function addException(payload) {
     const row = { ...payload, id: crypto.randomUUID() }
@@ -211,9 +239,9 @@ export function FinanceProvider({ children }) {
     return mutate(s => ({ ...s, exceptions: s.exceptions.filter(x => !(x.recurring_id === recurringId && x.date === date)) }),
       uid => supabase.from('recurring_exceptions').delete().eq('user_id', uid).eq('recurring_id', recurringId).eq('date', date))
   }
-  function addGoal(payload) {
-    const row = { ...payload, saved_amount: 0, id: crypto.randomUUID(), target_date: payload.target_date || null }
-    return mutate(s => ({ ...s, goals: [...s.goals, row] }), uid => supabase.from('savings_goals').insert({ ...row, user_id: uid }))
+  function addGoal(payload, requestId) {
+    const row = { ...payload, saved_amount: 0, id: requestId || crypto.randomUUID(), target_date: payload.target_date || null }
+    return mutate(s => ({ ...s, goals: [...s.goals.filter(x=>x.id!==row.id), row] }), uid => createOnce(supabase, 'savings_goals', { ...row,user_id:uid }))
   }
   function updateGoal(id, changes) {
     const clean = { ...changes }
@@ -221,12 +249,12 @@ export function FinanceProvider({ children }) {
     return mutate(s => ({ ...s, goals: s.goals.map(g => g.id === id ? { ...g, ...clean } : g) }),
       uid => supabase.from('savings_goals').update(clean).eq('id', id).eq('user_id', uid))
   }
-  function allocateGoals(amounts) {
+  function allocateGoals(amounts, expectedGoals) {
     if (!isSupabaseConfigured) {
       try {
-        const goals = validateGoalAllocations(state.goals, monthData(state).totalSavings, amounts)
-        setState(s => ({ ...s, goals }))
-        return Promise.resolve({ error: null })
+        if (!sameGoalBalances(stateRef.current.goals, expectedGoals)) throw new Error('Las metas cambiaron. Cierra el reparto y vuelve a abrirlo. / Goals changed. Close and reopen allocation.')
+        const goals = validateGoalAllocations(stateRef.current.goals, monthData(stateRef.current).totalSavings, amounts)
+        return mutate(s=>({ ...s,goals }),null)
       } catch (error) { return Promise.resolve({ error }) }
     }
     if (!identity.current.id) return Promise.resolve({ error: new Error('No hay sesión activa. / No active session.') })
@@ -234,12 +262,21 @@ export function FinanceProvider({ children }) {
       // Recheck the latest cloud pool and goals before saving the whole distribution in one statement.
       const loaded = await readCloud(uid, current)
       if (loaded.error) return loaded
+      if (!sameGoalBalances(loaded.state.goals, expectedGoals)) throw new Error('Las metas cambiaron en otro dispositivo. Cierra el reparto y vuelve a abrirlo. / Goals changed on another device. Close and reopen allocation.')
       const goals = validateGoalAllocations(loaded.state.goals, monthData(loaded.state).totalSavings, amounts)
       if (!goals.length) return { error: null }
       if (!current()) throw new Error('La sesión cambió. / Session changed.')
-      const { error } = await supabase.from('savings_goals').upsert(goals.map(goal => ({ ...goal, user_id: uid, target_date: goal.target_date || null })))
-      if (error) throw error
-      return current() ? readCloud(uid, current) : { error: new Error('La sesión cambió. / Session changed.') }
+      return saveAndRefresh({
+        current,
+        write: () => supabase.rpc('mintly_allocate_goals', {
+          p_expected: ledgerSnapshot(loaded.state),
+          p_amounts: goals.map(goal=>({ id:goal.id, amount:goal.saved_amount })),
+          p_budget: monthData(loaded.state).totalSavings,
+        }),
+        apply: () => setState(s=>({ ...s,goals })),
+        refresh: () => readCloud(uid,current),
+        onRefreshError: () => { setSyncStatus('error');setErrorMessage('Reparto guardado. Falta actualizar la vista. / Allocation saved. Refresh pending.') },
+      })
     })
   }
   function updateSettings(settings) {
@@ -270,8 +307,9 @@ export function FinanceProvider({ children }) {
       return readCloud(uid, current)
     })
   }
+  const monthlyData = useMemo(() => monthData({ ...state, monthDate: parseLocalDate(`${selectedMonth}-01`), today }), [state, selectedMonth, today])
   const cloudLoading = Boolean(session && cloudUser !== session.user.id)
-  const value = { state, t, language, today, isSupabaseConfigured, syncStatus, errorMessage, session, authLoading, cloudLoading,
+  const value = { state, t, language, today, selectedMonth, setSelectedMonth, monthlyData, isSupabaseConfigured, syncStatus, errorMessage, session, authLoading, cloudLoading,
     signUp, signIn, signOut, loadFromCloud, importLocalToCloud, addTransaction, updateTransaction, deleteTransaction, addRecurring, addException, removeException, addGoal, updateGoal, allocateGoals, updateSettings }
   return <FinanceContext.Provider value={value}>{children}</FinanceContext.Provider>
 }

@@ -1,7 +1,7 @@
 import { generateOccurrences, applyExceptions } from './recurrence.js'
 import { monthKey, isoDate, parseLocalDate } from './format.js'
 
-function periodData({ transactions = [], recurring = [], exceptions = [], monthDate = new Date(), today = new Date() }) {
+function periodData({ transactions = [], recurring = [], exceptions = [], monthDate = parseLocalDate(isoDate()), today = new Date() }) {
   const key = monthKey(monthDate)
   const todayIso = isoDate(today)
   const real = transactions.filter(x => monthKey(x.date) === key)
@@ -27,7 +27,7 @@ function periodData({ transactions = [], recurring = [], exceptions = [], monthD
 }
 
 // One chronological ledger drives history, available capital and accumulated reserves.
-export function financialTimeline({ transactions = [], recurring = [], exceptions = [], monthDate = new Date(), today = new Date() } = {}) {
+export function financialTimeline({ transactions = [], recurring = [], exceptions = [], monthDate = parseLocalDate(isoDate()), today = new Date() } = {}) {
   const key = monthKey(monthDate)
   const byMonth = new Map()
   let firstMonth = key
