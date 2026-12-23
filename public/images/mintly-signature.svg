@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 126" fill="none" stroke="#064e3b" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+  <title>Mintly</title>
+  <path d="M8 85C16 64 27 23 39 22C52 21 35 79 38 82C46 60 66 15 77 17C86 19 60 86 75 87C88 89 101 56 104 47C98 60 88 88 102 87C113 86 128 61 132 48L121 84C132 66 147 44 156 46C169 49 140 87 155 87C169 87 189 43 194 24C189 40 167 89 184 88C202 87 241 11 224 12C206 12 192 104 220 85Q230 80 243 48C224 95 247 101 273 49C264 74 256 122 234 119C223 117 237 98 260 89Q285 79 292 66"/>
+  <path stroke-width="7" d="M170 46L205 42"/>
+  <circle cx="110" cy="29" r="6" fill="#064e3b" stroke="none"/>
+  <path fill="#299d70" stroke="none" d="M290 60Q279 39 305 25Q314 49 290 60ZM294 65Q303 47 328 54Q318 74 294 65Z"/>
+</svg>

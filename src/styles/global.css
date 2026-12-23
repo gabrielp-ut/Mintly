@@ -18,7 +18,7 @@ button:disabled{opacity:.6;cursor:wait}
 
 .transaction-fields{border:0;padding:0;margin:0;min-width:0;display:grid;gap:14px}.transaction-edit-row{width:100%;background:transparent;border:0;border-bottom:1px solid #edf4f1;text-align:left;color:inherit;font:inherit}.transaction-edit-row:hover,.transaction-edit-row:focus-visible{background:var(--mint-50)}.recent-panel .transaction-list{max-height:480px;overflow:auto}
 
-.brand.brand-image{padding:0 0 24px}.brand-image img{display:block;width:100%;height:auto;border-radius:12px}
+.brand.brand-image{justify-content:center;padding:0 0 24px}.brand-image img{display:block;width:min(152px,100%);height:auto}
 
 /* Match the sidebar to the original logo background. */
 .sidebar{background:#fbf8f2}
@@ -51,7 +51,7 @@ button:disabled{opacity:.6;cursor:wait}
 .auth-card .language-switch button{font-size:12px;padding:9px 12px}
 .auth-card .language-switch button.active{background:#fffdf9;color:#145940}
 .auth-card .auth-brand{display:flex;justify-content:center;margin:24px 0 22px;gap:0}
-.auth-logo{display:block;width:min(300px,100%);height:auto}
+.auth-logo{display:block;width:min(196px,100%);height:auto}
 .auth-card h1{text-align:center;font-size:29px;letter-spacing:-.035em;color:#153e30}
 .auth-card .auth-subtitle{text-align:center;font-size:13px;line-height:1.65;margin:10px 0 26px;color:#647a6e}
 .auth-card .auth-form{gap:18px}
@@ -66,7 +66,7 @@ button:disabled{opacity:.6;cursor:wait}
   .auth-screen{padding:24px 16px}
   .auth-screen .auth-card{padding:24px;border-radius:24px}
   .auth-card .auth-brand{margin:22px 0 18px}
-  .auth-logo{width:min(270px,100%)}
+  .auth-logo{width:min(172px,100%)}
   .auth-growth-art{opacity:.5}
 }
 
@@ -100,3 +100,5 @@ body{font-variant-numeric:tabular-nums}.form-stack label,.auth-card .auth-form l
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 .local-mode-note{margin:16px 24px 0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--mint-50);font-size:14px}
+
+.category-chart-details{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.category-chart-details summary{cursor:pointer;min-height:44px;display:list-item;align-content:center;font-size:15px;font-weight:650;color:var(--mint-600)}.category-chart-details .helper{margin-top:12px}

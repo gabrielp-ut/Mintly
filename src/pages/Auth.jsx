@@ -1,3 +1,4 @@
+import MintlyLogo from '../components/MintlyLogo'
 import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import { useFinance } from '../context/FinanceContext'
@@ -49,7 +50,7 @@ export default function Auth({ initialMode = 'signin' }) {
         <circle cx="100" cy="140" r="230" fill="none" stroke="#238866" strokeOpacity=".04" />
       </svg>
       <div className="auth-card"><div className="language-switch" role="group" aria-label={text('Escoger idioma','Choose language')}><button type="button" className={language==='es'?'active':''} aria-pressed={language==='es'} onClick={()=>setLanguage('es')}>Español</button><button type="button" className={language==='en'?'active':''} aria-pressed={language==='en'} onClick={()=>setLanguage('en')}>English</button></div>
-        <Link className="auth-brand" to="/" aria-label={text('Volver al inicio','Back to home')}><img className="auth-logo" src="/images/mintly-wordmark.png" alt="Mintly" width="1600" height="600" /></Link>
+        <Link className="auth-brand" to="/" aria-label={text('Volver al inicio','Back to home')}><MintlyLogo className="auth-logo" /></Link>
         <h1>{mode === 'signin' ? text('Iniciar sesión','Sign in') : text('Crear cuenta','Create account')}</h1>
         <p className="auth-subtitle">{text('Tus finanzas se sincronizan de forma privada entre tus dispositivos.','Your finances sync privately across your devices.')}</p>
         <form onSubmit={submit} className="auth-form">

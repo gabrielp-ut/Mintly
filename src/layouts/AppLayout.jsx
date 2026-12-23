@@ -1,3 +1,4 @@
+import MintlyLogo from '../components/MintlyLogo'
 import MonthSelector from '../components/MonthSelector'
 import { NavLink, Outlet } from 'react-router-dom'
 import Icon from '../components/Icon'
@@ -10,7 +11,7 @@ export default function AppLayout() {
   ]
   return <div className="app-shell">
     <aside className="sidebar">
-      <div className="brand brand-image"><img src="/images/mintly-wordmark.png" alt="Mintly" width="1600" height="600" /></div>
+      <div className="brand brand-image"><MintlyLogo /></div>
       <nav>{items.map(([to,icon,label])=><NavLink key={to} to={to} end={to==='/app'} className={({isActive})=>isActive?'nav-link active':'nav-link'}><Icon name={icon}/><span>{label}</span></NavLink>)}</nav>
       <div className="sidebar-account"><span className="sidebar-email">{session?.user?.email || (language==='es'?'Modo local':'Local mode')}</span><span className="sync-label">{syncStatus === 'synced' ? (language==='es'?'● Sincronizado':'● Synced') : syncStatus === 'syncing' ? (language==='es'?'↻ Sincronizando':'↻ Syncing') : syncStatus === 'error' ? (language==='es'?'! Error de sincronización':'! Sync error') : '● Local'}</span>{session && <button className="sidebar-signout" onClick={signOut}>{language==='es'?'Cerrar sesión':'Sign out'}</button>}</div>
     </aside>

@@ -1,3 +1,4 @@
+import MintlyLogo from '../components/MintlyLogo'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import '../styles/landing.css'
@@ -21,8 +22,8 @@ const faqs = [
 ]
 const money = value => new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD'}).format(value)
 
-function BudgetExample({ compact = false }) {
-  return <div className={`ml-budget ${compact?'ml-budget-compact':''}`}>
+function BudgetExample() {
+  return <div className="ml-budget">
     <div className="ml-period"><span>Febrero de 2027</span><span>Ejemplo · USD</span></div>
     <div className="ml-balance"><span>Disponible este mes</span><strong>{money(16)}</strong><p>Incluye {money(33)} en gastos pendientes.</p></div>
     <dl className="ml-ledger"><div><dt>Ingresos recibidos</dt><dd>{money(60)}</dd></div><div><dt>Gastos realizados</dt><dd>−{money(11)}</dd></div><div><dt>Programados pendientes</dt><dd>−{money(33)}</dd></div><div className="ml-ledger-total"><dt>Disponible presupuestario</dt><dd>{money(16)}</dd></div></dl>
@@ -51,14 +52,27 @@ export default function Landing() {
   }
   return <div className="ml-landing">
     <a className="ml-skip" href="#contenido">Ir al contenido</a>
-    <header className="ml-header"><Link to="/" className="ml-logo" aria-label="Mintly, inicio"><img src="/images/mintly-wordmark.png" alt="Mintly" width="1600" height="600"/></Link><nav aria-label="Navegación principal"><a href="#universidad">Finanzas en la universidad</a><a href="#la-app">La aplicación</a><Link className="ml-login" to="/login">Iniciar sesión</Link></nav><Link className="ml-button ml-header-register" to="/signup">Crear cuenta</Link></header>
+    <header className="ml-header"><nav className="ml-nav-left" aria-label="Conocer Mintly"><a href="#universidad">Por qué Mintly</a><a href="#la-app">La aplicación</a></nav><Link to="/" className="ml-logo" aria-label="Mintly, inicio"><MintlyLogo /></Link><nav className="ml-nav-right" aria-label="Tu cuenta"><Link className="ml-login" to="/login">Iniciar sesión</Link><Link className="ml-register" to="/signup">Crear cuenta</Link></nav></header>
     <main id="contenido">
-      <section className="ml-hero"><div className="ml-hero-copy"><p className="ml-eyebrow">FINANZAS PERSONALES · ETAPA UNIVERSITARIA</p><h1>Ten claro cuánto<br/>puedes gastar.</h1><p>Registra tus ingresos, anticipa los pagos del mes y separa dinero para tus metas. Mintly reúne tu presupuesto en un solo lugar.</p><div className="ml-actions"><Link className="ml-button" to="/signup">Crear mi cuenta</Link><a className="ml-secondary-link" href="#la-app">Explorar la aplicación</a></div><p className="ml-small">Para registrar desde el celular y revisar con calma en la computadora.</p></div><div className="ml-hero-example"><p className="ml-example-heading">Un mes universitario, en cifras</p><BudgetExample compact/></div></section>
-      <section className="ml-why ml-section" id="universidad"><div className="ml-section-heading"><p className="ml-eyebrow">POR QUÉ LLEVAR UN PRESUPUESTO</p><h2>Estudiar también implica<br/>administrar lo que tienes.</h2><p>Comida, transporte, materiales y salidas comparten el mismo presupuesto. Registrarlos ayuda a entender tus hábitos y a decidir qué quieres priorizar.</p></div><div className="ml-reasons"><article><h3>Reconocer tus gastos habituales</h3><p>Un consumo de {money(3)} repetido cinco veces suma {money(15)}. Ver el conjunto te permite decidir si ese gasto sigue teniendo sentido para ti.</p></article><article><h3>Preparar los pagos que vienen</h3><p>El dinero que tienes hoy puede estar comprometido para el resto del mes. Separar lo pendiente ayuda a evitar que lo gastes dos veces.</p></article><article><h3>Ahorrar para algo concreto</h3><p>Una laptop, materiales o un imprevisto. Elegir una meta y revisar tus aportes hace visible cuánto has avanzado y cuánto falta.</p></article></div></section>
-      <section className="ml-product ml-section" id="la-app"><div className="ml-section-heading"><p className="ml-eyebrow">CONOCE LA APLICACIÓN</p><h2>Tu presupuesto, de cerca.</h2><p>Consulta el disponible, revisa tus movimientos y distribuye el ahorro entre tus metas.</p></div><div className="ml-tabs" role="tablist" aria-label="Vistas de ejemplo de Mintly">{Object.entries(views).map(([key,item])=><button key={key} id={`ml-tab-${key}`} type="button" role="tab" aria-selected={view===key} aria-controls="ml-preview" tabIndex={view===key?0:-1} onKeyDown={changeTab} onClick={()=>setView(key)}>{item.label}</button>)}</div><div id="ml-preview" role="tabpanel" aria-labelledby={`ml-tab-${view}`}><Preview view={view}/><div className="ml-preview-description"><h3>{views[view].title}</h3><p>{views[view].description}</p></div></div></section>
-      <section className="ml-workflow ml-section"><div className="ml-section-heading"><p className="ml-eyebrow">EN EL DÍA A DÍA</p><h2>Del registro al mes completo.</h2></div><div className="ml-workflow-rows"><article><h3>Después de pagar</h3><p>Introduce el importe, el concepto y la categoría. La fecha de hoy está lista y el disponible se actualiza al guardar.</p></article><article><h3>Antes de otro gasto</h3><p>Revisa lo recibido y lo comprometido. Puedes corregir movimientos y ajustar una fecha recurrente sin alterar toda la serie.</p></article><article><h3>Al revisar el mes</h3><p>Consulta los totales anteriores, compara categorías y decide a qué meta va el ahorro acumulado.</p></article></div></section>
+      <section className="ml-hero">
+        <div className="ml-hero-inner">
+          <div className="ml-hero-copy">
+            <p className="ml-eyebrow">FINANZAS PERSONALES PARA LA VIDA UNIVERSITARIA</p>
+            <h1>Tus finanzas,<br/><em>más simples.</em></h1>
+            <p>Para el almuerzo de hoy, los pagos del mes y lo que estás ahorrando para después.</p>
+            <div className="ml-actions">
+              <Link className="ml-button" to="/signup">Empezar mi presupuesto</Link>
+              <a className="ml-secondary-link" href="#la-app">Conocer Mintly</a>
+            </div>
+          </div>
+          <img className="ml-tree" src="/images/mintly-tree.svg" width="660" height="550" alt="Árbol de trazos verde menta con una hoja suelta del brote de Mintly."/>
+        </div>
+      </section>
+      <section className="ml-why ml-section" id="universidad"><div className="ml-section-heading"><p className="ml-eyebrow">POR QUÉ LLEVAR UN PRESUPUESTO</p><h2>Lo cotidiano también<br/><em>cuenta.</em></h2><p>Comida, transporte, materiales y salidas comparten el mismo presupuesto. Registrarlos ayuda a entender tus hábitos y a decidir qué quieres priorizar.</p></div><div className="ml-reasons"><article><h3>Reconocer tus gastos habituales</h3><p>Un consumo de {money(3)} repetido cinco veces suma {money(15)}. Ver el conjunto te permite decidir si ese gasto sigue teniendo sentido para ti.</p></article><article><h3>Preparar los pagos que vienen</h3><p>El dinero que tienes hoy puede estar comprometido para el resto del mes. Separar lo pendiente ayuda a evitar que lo gastes dos veces.</p></article><article><h3>Ahorrar para algo concreto</h3><p>Una laptop, materiales o un imprevisto. Elegir una meta y revisar tus aportes hace visible cuánto has avanzado y cuánto falta.</p></article></div></section>
+      <section className="ml-product ml-section" id="la-app"><div className="ml-section-heading"><p className="ml-eyebrow">CONOCE LA APLICACIÓN</p><h2>Conoce tu mes.<br/><em>Decide lo que sigue.</em></h2><p>Consulta el disponible, revisa tus movimientos y distribuye el ahorro entre tus metas.</p></div><div className="ml-tabs" role="tablist" aria-label="Vistas de ejemplo de Mintly">{Object.entries(views).map(([key,item])=><button key={key} id={`ml-tab-${key}`} type="button" role="tab" aria-selected={view===key} aria-controls="ml-preview" tabIndex={view===key?0:-1} onKeyDown={changeTab} onClick={()=>setView(key)}>{item.label}</button>)}</div><div id="ml-preview" role="tabpanel" aria-labelledby={`ml-tab-${view}`}><Preview view={view}/><div className="ml-preview-description"><h3>{views[view].title}</h3><p>{views[view].description}</p></div></div></section>
+      <section className="ml-workflow ml-section"><div className="ml-section-heading"><p className="ml-eyebrow">EN EL DÍA A DÍA</p><h2>Un hábito pequeño.<br/><em>Un mes más claro.</em></h2></div><div className="ml-workflow-rows"><article><h3>Después de pagar</h3><p>Introduce el importe, el concepto y la categoría. La fecha de hoy está lista y el disponible se actualiza al guardar.</p></article><article><h3>Antes de otro gasto</h3><p>Revisa lo recibido y lo comprometido. Puedes corregir movimientos y ajustar una fecha recurrente sin alterar toda la serie.</p></article><article><h3>Al revisar el mes</h3><p>Consulta los totales anteriores, compara categorías y decide a qué meta va el ahorro acumulado.</p></article></div></section>
       <section className="ml-faq ml-section"><h2>Sobre Mintly</h2><div>{faqs.map(([question,answer])=><details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div></section>
-      <section className="ml-start"><div><h2>Empieza por tu próximo movimiento.</h2><p>Tu cuenta, tus categorías y tus metas.</p></div><div className="ml-actions"><Link className="ml-button" to="/signup">Crear cuenta</Link><Link className="ml-secondary-link" to="/login">Iniciar sesión</Link></div></section>
+      <section className="ml-start"><div><h2>Empieza con<br/><em>lo que tienes.</em></h2><p>Tu cuenta, tus categorías y tus metas.</p></div><div className="ml-actions"><Link className="ml-button" to="/signup">Crear cuenta</Link><Link className="ml-secondary-link" to="/login">Iniciar sesión</Link></div></section>
     </main>
     <footer className="ml-footer"><span>Mintly · Tus finanzas, más simples.</span><a href="#contenido">Volver al inicio</a></footer>
   </div>

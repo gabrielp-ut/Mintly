@@ -1,10 +1,16 @@
 # Diseño de la landing de Mintly
 
-## Dirección aprobada
+## Composición editorial de la landing
 
-Superficies blancas, texto oscuro y verde bosque #064E3B en marca, disponible y acciones. Verde profundo #0B5D46 para interacción. Menta #EAF9F2 solo en el resumen y la invitación final. El crema #FBF8F2 permanece dentro del archivo de marca original, no como fondo dominante de la página.
+La portada combina un fondo verde #197259 con un titular en crema y menta. En escritorio el árbol acompaña al texto. En móvil se coloca debajo de las acciones. La sección educativa permanece sobre blanco y la vista previa interactiva conserva sus datos de ejemplo.
 
-Una sola familia sans serif, cifras tabulares y columnas de importes alineadas a la derecha. Sin degradados, ilustraciones de relleno, barras ornamentales, mensajes flotantes ni titulares aspiracionales. Radios de 6–10 px y separadores discretos.
+El árbol se dibuja en `public/images/mintly-tree.svg` con trazos menta. La hoja suelta y su estela caen a la izquierda del árbol. La ilustración se adapta al espacio disponible y conserva sus proporciones. La firma manuscrita termina en un brote de dos hojas. La cabecera, el formulario de acceso y la barra lateral comparten el componente `MintlyLogo`, que muestra `public/images/mintly-signature.svg` con fondo transparente y texto alternativo «Mintly». El icono circular de la pestaña combina la inicial manuscrita con las dos hojas del brote.
+
+## Iconos de Mintly
+
+El original vectorial es `public/images/mintly-mark.svg`. Los PNG de 32 y 192 px permiten mostrar el icono en pestañas y marcadores. Para la pantalla de inicio, `public/apple-touch-icon.png` tiene 180 px y fondo opaco. El manifiesto `public/site.webmanifest` declara los PNG de 192 y 512 px y una variante adaptable de 512 px con margen para los recortes del sistema. Los accesos que usan el manifiesto abren `/app` en el navegador.
+
+En Inicio de la aplicación aparece primero la distribución general del dinero. El gráfico de gastos por categoría queda debajo, en un desplegable cerrado por defecto, con resumen accesible y los mismos datos financieros.
 
 La pregunta sobre datos reales se retiró por solicitud del propietario. La cabecera de la vista previa conserva “datos de ejemplo” para distinguir la demostración de una cuenta personal.
 
@@ -23,4 +29,4 @@ Patrón que se prueba: primero disponible, después los importes que lo explican
 
 ## Verificación
 
-La compilación y el renderizado pueden comprobarse localmente. La revisión visual a 320, 390, 768 y 1440 px, zoom al 200% y teclado debe completarse en navegador; no se considera realizada solo por disponer de media queries.
+Para revisar esta composición, comprobar que se ven la copa, la hoja y la base del árbol sin recortes ni desplazamiento horizontal. Probar el acceso al registro y a la demostración, además del cambio de pestaña con teclado.
